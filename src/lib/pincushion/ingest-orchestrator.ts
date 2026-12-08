@@ -299,11 +299,44 @@ export function mergeCandidatePins(
   });
 }
 
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    const err = new Error("Ingestion run aborted.");
+    err.name = "AbortError";
+    throw err;
+  }
+}
+
+function createLinkedController(
+  timeoutMs: number,
+  outerSignal?: AbortSignal,
+): { controller: AbortController; cleanup: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onOuterAbort = () => controller.abort();
+  if (outerSignal) {
+    if (outerSignal.aborted) {
+      controller.abort();
+    } else {
+      outerSignal.addEventListener("abort", onOuterAbort, { once: true });
+    }
+  }
+  return {
+    controller,
+    cleanup: () => {
+      clearTimeout(timer);
+      outerSignal?.removeEventListener("abort", onOuterAbort);
+    },
+  };
+}
+
 async function extractChunkWithLocalLlm(
   chunk: DocumentChunk,
   config: IngestPipelineConfig["localLlm"],
   fetchImpl: typeof fetch,
+  outerSignal?: AbortSignal,
 ): Promise<StagedPinCandidate[] | null> {
+  throwIfAborted(outerSignal);
   const endpoint = `${config.baseUrl.trim().replace(/\/+$/, "")}/chat/completions`;
   const timeoutMs =
     typeof config.timeoutMs === "number" &&
@@ -312,8 +345,7 @@ async function extractChunkWithLocalLlm(
       ? config.timeoutMs
       : DEFAULT_LOCAL_LLM_TIMEOUT_MS;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const { controller, cleanup } = createLinkedController(timeoutMs, outerSignal);
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -431,10 +463,13 @@ async function extractChunkWithLocalLlm(
     }
 
     return candidates.length > 0 ? candidates : null;
-  } catch {
+  } catch (err) {
+    if (outerSignal?.aborted) {
+      throw err;
+    }
     return null;
   } finally {
-    clearTimeout(timer);
+    cleanup();
   }
 }
 
@@ -482,10 +517,12 @@ async function synthesizeWithClef(
   endpoint: string,
   isRemoteEndpoint: boolean,
   fetchImpl: typeof fetch,
+  outerSignal?: AbortSignal,
 ): Promise<{
   candidates: StagedPinCandidate[] | null;
   fallbackReason?: string;
 }> {
+  throwIfAborted(outerSignal);
   const timeoutMs =
     typeof config.timeoutMs === "number" &&
     Number.isFinite(config.timeoutMs) &&
@@ -509,8 +546,7 @@ async function synthesizeWithClef(
     sourcePaths: c.sourcePaths.map((p) => sanitize(p)),
   }));
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const { controller, cleanup } = createLinkedController(timeoutMs, outerSignal);
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -580,18 +616,21 @@ async function synthesizeWithClef(
       };
     }
 
-    // Track strictest sensitivity & localOnly by sourcePath so Clef can never downgrade
+    // Track strictest sensitivity & localOnly by sourcePath (raw and redacted) so Clef can never downgrade
     const sensitivityBySourcePath = new Map<string, PinSensitivityClass>();
     const localOnlyBySourcePath = new Map<string, boolean>();
     for (const orig of eligibleCandidates) {
       for (const sp of orig.sourcePaths) {
-        const prev = sensitivityBySourcePath.get(sp) ?? "core-timeline";
-        sensitivityBySourcePath.set(
-          sp,
-          stricterSensitivity(prev, orig.suggestedSensitivity),
-        );
-        if (orig.localOnly) {
-          localOnlyBySourcePath.set(sp, true);
+        const keys = isRemoteEndpoint ? [sp, redactForCloud(sp)] : [sp];
+        for (const key of keys) {
+          const prev = sensitivityBySourcePath.get(key) ?? "core-timeline";
+          sensitivityBySourcePath.set(
+            key,
+            stricterSensitivity(prev, orig.suggestedSensitivity),
+          );
+          if (orig.localOnly) {
+            localOnlyBySourcePath.set(key, true);
+          }
         }
       }
     }
@@ -670,6 +709,9 @@ async function synthesizeWithClef(
 
     return { candidates: synthesized };
   } catch (err) {
+    if (outerSignal?.aborted) {
+      throw err;
+    }
     const isAbort =
       controller.signal.aborted ||
       (err instanceof Error && err.name === "AbortError");
@@ -682,7 +724,7 @@ async function synthesizeWithClef(
           : "Clef request failed",
     };
   } finally {
-    clearTimeout(timer);
+    cleanup();
   }
 }
 
@@ -699,11 +741,15 @@ export async function runIngestPipeline(
   options?: {
     onProgress?: (event: IngestProgressEvent) => void;
     fetchImpl?: typeof fetch;
+    signal?: AbortSignal;
   },
 ): Promise<IngestStagingBundle> {
   const startedAt = performance.now();
   const emit = options?.onProgress;
   const resolvedFetch = options?.fetchImpl ?? globalThis.fetch;
+  const signal = options?.signal;
+
+  throwIfAborted(signal);
 
   // Stage 1: Scanning
   emit?.({
@@ -748,6 +794,7 @@ export async function runIngestPipeline(
 
     let completedChunks = 0;
     for (let i = 0; i < chunks.length; i += concurrency) {
+      throwIfAborted(signal);
       const batch = chunks.slice(i, i + concurrency);
       const batchResults = await Promise.all(
         batch.map(async (chunk) => {
@@ -755,6 +802,7 @@ export async function runIngestPipeline(
             chunk,
             config.localLlm,
             resolvedFetch,
+            signal,
           );
           if (llmResult && llmResult.length > 0) {
             localLlmChunksProcessed += 1;
@@ -764,6 +812,7 @@ export async function runIngestPipeline(
         }),
       );
 
+      throwIfAborted(signal);
       for (const res of batchResults) {
         stage2Candidates.push(...res);
       }
@@ -786,6 +835,7 @@ export async function runIngestPipeline(
     });
   }
 
+  throwIfAborted(signal);
   // Stage 3: Optional Clef synthesis (LAN-first; remote requires allowRemoteEndpoint + hard-blocks localOnly/vault-only + redacts PII)
   let clefUsed = false;
   let clefFallbackReason: string | undefined;
@@ -809,12 +859,14 @@ export async function runIngestPipeline(
         const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
         if (
           host === "0.0.0.0" ||
+          host === "::" ||
           host.startsWith("0.") ||
           host.startsWith("169.254.") ||
           host.startsWith("::ffff:") ||
-          host.startsWith("fe80:")
+          /^fe[89ab][0-9a-f]:/.test(host) ||
+          /^ff[0-9a-f]{2}:/.test(host)
         ) {
-          endpointRejection = `Clef endpoint host '${host}' is forbidden (metadata/unspecified/mapped IP)`;
+          endpointRejection = `Clef endpoint host '${host}' is forbidden (metadata/unspecified/mapped/link-local IP)`;
         } else if (isRemoteEndpoint && parsed.protocol !== "https:") {
           endpointRejection =
             "Remote Clef endpoints must use https:// (plain http:// is allowed only on local LAN)";
@@ -877,7 +929,9 @@ export async function runIngestPipeline(
           clefEndpoint,
           isRemoteEndpoint,
           resolvedFetch,
+          signal,
         );
+        throwIfAborted(signal);
         if (synthResult.candidates && synthResult.candidates.length > 0) {
           clefUsed = true;
           preMergeCandidates = [

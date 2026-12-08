@@ -114,6 +114,30 @@ describe("ingest-scanner: format detection & normalization", () => {
     assert.ok(chunks[0].detectedTags.includes("music"));
     assert.equal(chunks[0].totalChunks, chunks.length);
   });
+
+  it("preserves VTT/SRT cue dialogue starting with Note/Style/Region or pure numbers while stripping headers & cue indices", () => {
+    const vtt = [
+      "WEBVTT",
+      "",
+      "NOTE This file header comment must be stripped",
+      "still part of header comment",
+      "",
+      "00:00:01.000 --> 00:00:04.000",
+      "Note that we moved to Austin in 2021.",
+      "Style matters in architectural notes.",
+      "",
+      "2",
+      "00:00:05.000 --> 00:00:08.000",
+      "42",
+    ].join("\n");
+
+    const res = normalizeTranscriptOrDoc("vtt", vtt);
+    assert.ok(!res.text.includes("header comment"));
+    assert.ok(res.text.includes("Note that we moved to Austin in 2021."));
+    assert.ok(res.text.includes("Style matters in architectural notes."));
+    assert.ok(res.text.includes("42"));
+    assert.ok(!/^2$/m.test(res.text));
+  });
 });
 
 describe("ingest-scanner: PII / secret / custody classifier & cloud redaction", () => {
@@ -179,6 +203,32 @@ describe("ingest-scanner: PII / secret / custody classifier & cloud redaction", 
     assert.ok(redacted.includes("[REDACTED_SSN]"));
     assert.ok(redacted.includes("[REDACTED_ID]"));
     assert.ok(redacted.includes("[REDACTED_PRIVATE_KEY]"));
+  });
+
+  it("redacts OS user-home paths, Amex 4-6-5 cards, and API token prefixes and flags tokens vault-only", () => {
+    const tokenText = "Leaked key sk-proj-abcdefghijklmnopqrstuvwxyz123456 in /Users/alice/Vault/note.md";
+    const sens = classifyChunkSensitivity(tokenText, "/Users/alice/Vault/note.md");
+    assert.equal(sens.localOnly, true);
+    assert.equal(sens.suggestedSensitivity, "vault-only-never-prompt");
+
+    const raw = [
+      "Mac path: /Users/alice/Documents/Obsidian/journal.md",
+      "Linux path: /home/bob/notes/sync.txt",
+      "Windows path: C:\\Users\\Charlie\\Desktop\\notes.md",
+      "Amex: 3782-822463-10005",
+      "Token: ghp_1234567890abcdefghijklmnop",
+    ].join("\n");
+    const redacted = redactForCloud(raw);
+    assert.ok(!redacted.includes("alice"));
+    assert.ok(!redacted.includes("bob"));
+    assert.ok(!redacted.includes("Charlie"));
+    assert.ok(!redacted.includes("3782-822463-10005"));
+    assert.ok(!redacted.includes("ghp_1234567890abcdefghijklmnop"));
+    assert.ok(redacted.includes("/Users/[REDACTED_USER]/Documents/Obsidian/journal.md"));
+    assert.ok(redacted.includes("/home/[REDACTED_USER]/notes/sync.txt"));
+    assert.ok(redacted.includes("C:\\Users\\[REDACTED_USER]\\Desktop\\notes.md"));
+    assert.ok(redacted.includes("[REDACTED_CARD]"));
+    assert.ok(redacted.includes("[REDACTED_TOKEN]"));
   });
 });
 
@@ -490,5 +540,106 @@ describe("ingest-orchestrator: Adversarial Remote Clef Egress, Local LAN LLM & M
       ),
       null,
     );
+  });
+
+  it("redacts home sourcePaths sent to remote Clef, blocks IPv6 ::/fe80::10/multicast, and aborts in-flight runs via signal", async () => {
+    // 1. IPv6 :: / fe81::1 / ff02::1 blocked even with allowRemoteEndpoint: true
+    for (const badUrl of [
+      "https://[::]/v1/chat/completions",
+      "https://[fe81::1]/v1/chat/completions",
+      "https://[ff02::1]/v1/chat/completions",
+    ]) {
+      let called = false;
+      const b = await runIngestPipeline(
+        [{ path: "notes/a.md", content: "# A\nMoved 2021-01-01" }],
+        {
+          localLlm: { enabled: false, baseUrl: "http://localhost:11434/v1", model: "llama3.2" },
+          clef: { enabled: true, endpoint: badUrl, apiKey: "", model: "clef", allowRemoteEndpoint: true },
+        },
+        {
+          fetchImpl: async () => {
+            called = true;
+            return new Response("{}", { status: 200 });
+          },
+        },
+      );
+      assert.equal(called, false, `Expected ${badUrl} to be rejected before fetch`);
+      assert.equal(b.stats.clefUsed, false);
+    }
+
+    // 2. Redacted sourcePaths sent to remote Clef preserve sensitivity floor
+    let sentBody = "";
+    const pathBundle = await runIngestPipeline(
+      [{ path: "/Users/paul/Obsidian/2021-austin.md", content: "# Austin\nMoved in 2021-06." }],
+      {
+        localLlm: { enabled: false, baseUrl: "http://localhost:11434/v1", model: "llama3.2" },
+        clef: {
+          enabled: true,
+          endpoint: "https://clef.example.com/v1/chat/completions",
+          apiKey: "",
+          model: "clef-synth",
+          allowRemoteEndpoint: true,
+        },
+      },
+      {
+        fetchImpl: async (_input, init) => {
+          sentBody = String(init?.body ?? "");
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify([
+                      {
+                        chapter: "Austin",
+                        startDate: "2021-06",
+                        aliases: [],
+                        tags: [],
+                        anchorNote: "Moved in June 2021.",
+                        suggestedSensitivity: "core-timeline",
+                        sourcePaths: ["/Users/[REDACTED_USER]/Obsidian/2021-austin.md"],
+                        evidenceSnippet: "Moved in 2021-06.",
+                      },
+                    ]),
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        },
+      },
+    );
+    assert.ok(!sentBody.includes("/Users/paul/"), "Username leaked in sourcePaths!");
+    assert.ok(sentBody.includes("/Users/[REDACTED_USER]/"));
+    assert.equal(pathBundle.stats.clefUsed, true);
+
+    // 3. AbortController cancels in-flight Local LAN LLM pipeline immediately
+    const abortCtrl = new AbortController();
+    let fetchAborted = false;
+    const slowFetch: typeof fetch = (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          fetchAborted = true;
+          const err = new Error("Aborted");
+          err.name = "AbortError";
+          reject(err);
+        });
+        setTimeout(() => abortCtrl.abort(), 15);
+      });
+
+    await assert.rejects(
+      () =>
+        runIngestPipeline(
+          [{ path: "notes/a.md", content: "# Note\nContent 2024-01-01" }],
+          {
+            localLlm: { enabled: true, baseUrl: "http://localhost:11434/v1", model: "llama3.2", timeoutMs: 5000 },
+            clef: { enabled: false, endpoint: "http://localhost:3100/v1/chat/completions", apiKey: "", model: "clef" },
+          },
+          { fetchImpl: slowFetch, signal: abortCtrl.signal },
+        ),
+      (err: unknown) => err instanceof Error && err.name === "AbortError",
+    );
+    assert.equal(fetchAborted, true);
   });
 });

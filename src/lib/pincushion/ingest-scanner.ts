@@ -155,6 +155,7 @@ function normalizeVttOrSrt(content: string): { text: string; speakers: string[] 
   const outputLines: string[] = [];
 
   let inHeaderBlock = false;
+  let inCueText = false;
   const timestampLineRegex =
     /^\s*(?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{3}\s*-->\s*(?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{3}(?:\s+.*)?$/;
 
@@ -166,7 +167,7 @@ function normalizeVttOrSrt(content: string): { text: string; speakers: string[] 
       continue;
     }
 
-    if (/^(?:NOTE|STYLE|REGION)\b/i.test(trimmed)) {
+    if (!inCueText && /^(?:NOTE|STYLE|REGION)\b/i.test(trimmed)) {
       inHeaderBlock = true;
       continue;
     }
@@ -179,16 +180,18 @@ function normalizeVttOrSrt(content: string): { text: string; speakers: string[] 
     }
 
     if (trimmed === "") {
+      inCueText = false;
       continue;
     }
 
-    // Skip numeric cue indices (SRT/VTT)
-    if (/^\d+$/.test(trimmed)) {
+    // Skip numeric cue indices (SRT/VTT) only outside active cue dialogue
+    if (!inCueText && /^\d+$/.test(trimmed)) {
       continue;
     }
 
-    // Skip timestamp lines
+    // Skip timestamp lines and mark following lines as active cue dialogue
     if (timestampLineRegex.test(trimmed)) {
+      inCueText = true;
       continue;
     }
 
@@ -492,6 +495,11 @@ const VAULT_ONLY_TEXT_RULES: ReadonlyArray<{
     regex:
       /\b(?:master\s+password|vault\s+password|password\s*[:=]\s*\S|passphrase\s*[:=]\s*\S|api[_-]?key\s*[:=]\s*\S|secret[_-]?key\s*[:=]\s*\S)\b/i,
   },
+  {
+    label: "API / cloud secret token prefix detected",
+    regex:
+      /\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/,
+  },
 ];
 
 const VAULT_ONLY_PATH_REGEX =
@@ -599,25 +607,41 @@ export function redactForCloud(text: string): string {
   // 2. SSNs
   redacted = redacted.replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[REDACTED_SSN]");
 
-  // 3. Grouped 4x4 payment card numbers
+  // 3. Grouped payment card numbers (4x4 and Amex 4-6-5)
   redacted = redacted.replace(
-    /\b(?:\d{4}[-\s]){3}\d{4}\b/g,
+    /\b(?:(?:\d{4}[-\s]){3}\d{4}|\d{4}[-\s]\d{6}[-\s]\d{5})\b/g,
     "[REDACTED_CARD]",
   );
 
-  // 4. Email addresses
+  // 4. API / cloud secret tokens
+  redacted = redacted.replace(
+    /\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/g,
+    "[REDACTED_TOKEN]",
+  );
+
+  // 5. OS user-home directory paths (/Users/<user>, /home/<user>, C:\Users\<user>)
+  redacted = redacted.replace(
+    /(\/(?:Users|home))\/[^/\s"'`<>]+/g,
+    "$1/[REDACTED_USER]",
+  );
+  redacted = redacted.replace(
+    /([A-Za-z]:\\Users)\\[^\\\s"'`<>]+/gi,
+    "$1\\[REDACTED_USER]",
+  );
+
+  // 6. Email addresses
   redacted = redacted.replace(
     /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
     "[REDACTED_EMAIL]",
   );
 
-  // 5. Phone numbers (US & common international formats)
+  // 7. Phone numbers (US & common international formats)
   redacted = redacted.replace(
     /(?:\+?1[-.\s]?)?(?:\(\d{3}\)|\b\d{3})[-.\s]\d{3}[-.\s]\d{4}\b/g,
     "[REDACTED_PHONE]",
   );
 
-  // 6. Long numeric IDs (9+ consecutive digits)
+  // 8. Long numeric IDs (9+ consecutive digits)
   redacted = redacted.replace(/\b\d{9,}\b/g, "[REDACTED_ID]");
 
   return redacted;

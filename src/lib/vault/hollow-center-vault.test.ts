@@ -104,3 +104,28 @@ test("Proactive Epoch Refresh: Epoch 2 decrypts identically, mixed Epoch 1+2 fai
   const bad = await verifyAuditChain(tamperedAudit);
   assert.equal(bad.valid, false);
 });
+
+test("unsealVault rejects duplicate-chart pseudo-quorum and deduplicates valid redundant charts", async () => {
+  const kps = await Promise.all([
+    generateChartKeypair(1, "Chart 1"),
+    generateChartKeypair(2, "Chart 2"),
+    generateChartKeypair(3, "Chart 3"),
+    generateChartKeypair(4, "Chart 4"),
+  ]);
+  const secret = "Distinct threshold quorum required.";
+  const vault = await sealVault(secret, kps.map((k) => k.public), {
+    thresholdK: 3,
+    signers: kps,
+  });
+
+  // Duplicate chartId [1, 1, 2] only has 2 distinct charts (< 3)
+  await assert.rejects(
+    () => unsealVault(vault, [kps[0]!, kps[0]!, kps[1]!]),
+    /Hollow Center/,
+  );
+
+  // [1, 1, 2, 3] has 3 distinct charts and unseals cleanly
+  const res = await unsealVault(vault, [kps[0]!, kps[0]!, kps[1]!, kps[2]!]);
+  assert.equal(res.plaintextUtf8, secret);
+  assert.deepEqual(res.participatingChartIds, [1, 2, 3]);
+});

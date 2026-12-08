@@ -301,4 +301,13 @@ test("3-lane Obsidian RRF: retrospectives preserved, no Lane 2 duplication when 
     1,
   );
   assert.equal(detectPersonalCue("back in my Austin era"), true);
+
+  // UTF-8 BOM + CR line endings parse YAML frontmatter cleanly
+  const bomNote = parseObsidianMarkdown(
+    "bom-note.md",
+    "\uFEFF---\rtitle: BOM Note\rdate: 2020-05-01\rtags: [evergreen]\r---\r# Heading\rBody text.",
+  );
+  assert.equal(bomNote.title, "BOM Note");
+  assert.ok(bomNote.frontmatterDates.includes("2020-05-01"));
+  assert.ok(bomNote.tags.includes("evergreen"));
 });

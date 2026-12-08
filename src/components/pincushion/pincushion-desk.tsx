@@ -525,19 +525,26 @@ export function PincushionDesk({ backHref = "" }: { backHref?: string }) {
 
     return () => {
       cancelled = true;
+      ingestAbortRef.current?.abort();
+      ingestAbortRef.current = null;
       sessionRef.current?.zeroize();
       sessionRef.current = null;
     };
   }, [startFreshUnlockedSession]);
 
   const ingestRunGenRef = useRef<number>(0);
+  const ingestAbortRef = useRef<AbortController | null>(null);
 
-  // Lock & Zeroize RAM (also wipes session-only Clef API key & staged candidates)
+  // Lock & Zeroize RAM (also wipes session-only Clef API key, cancels in-flight ingest, & clears search query)
   const handleLockAndZeroize = useCallback(async () => {
     ingestRunGenRef.current += 1;
+    ingestAbortRef.current?.abort();
+    ingestAbortRef.current = null;
     sessionRef.current?.zeroize();
     sessionRef.current = null;
     setPins([]);
+    setRawQuery("");
+    setCueDismissedForQuery(null);
     setAllowPincushion(false);
     setConsultOnceActive(false);
     setApprovedExplicitPinIds([]);
@@ -561,6 +568,7 @@ export function PincushionDesk({ backHref = "" }: { backHref?: string }) {
     setCandidateSensitivityOverrides({});
     setIngestFiles([]);
     setIngestFolderLabel(null);
+    setIngestRunning(false);
     setIngestProgress(null);
     setIngestStats(null);
     setIngestError(null);
@@ -697,6 +705,9 @@ export function PincushionDesk({ backHref = "" }: { backHref?: string }) {
   const handleRunIngestPipeline = useCallback(async () => {
     if (ingestFiles.length === 0 || ingestRunning) return;
     const runGen = ingestRunGenRef.current;
+    ingestAbortRef.current?.abort();
+    const abortController = new AbortController();
+    ingestAbortRef.current = abortController;
 
     setIngestRunning(true);
     setIngestError(null);
@@ -723,6 +734,7 @@ export function PincushionDesk({ backHref = "" }: { backHref?: string }) {
           },
         },
         {
+          signal: abortController.signal,
           onProgress: (ev) => {
             if (ingestRunGenRef.current !== runGen) return;
             setIngestProgress(ev);
@@ -748,14 +760,21 @@ export function PincushionDesk({ backHref = "" }: { backHref?: string }) {
         `Ingestion complete: ${bundle.candidates.length} staged candidates ready for review (${bundle.stats.chunksBlockedFromRemote} chunks hard-blocked from remote).`,
       );
     } catch (err) {
-      if (ingestRunGenRef.current !== runGen) return;
+      if (ingestRunGenRef.current !== runGen || abortController.signal.aborted) {
+        return;
+      }
       setIngestError(
         err instanceof Error
           ? err.message
           : "Multi-agent ingestion pipeline failed.",
       );
     } finally {
-      setIngestRunning(false);
+      if (ingestAbortRef.current === abortController) {
+        ingestAbortRef.current = null;
+      }
+      if (ingestRunGenRef.current === runGen) {
+        setIngestRunning(false);
+      }
     }
   }, [
     ingestFiles,
@@ -923,11 +942,18 @@ export function PincushionDesk({ backHref = "" }: { backHref?: string }) {
           (file as File & { webkitRelativePath?: string }).webkitRelativePath ||
           file.name;
 
-        // Strictly skip .obsidian/ config folder and non-markdown files
+        const normalizedPath = relPath.replaceAll("\\", "/");
+        const pathSegments = normalizedPath
+          .split("/")
+          .map((seg) => seg.toLowerCase());
+
+        // Strictly skip .obsidian/, .git/, node_modules/ folders and non-markdown files
         if (
-          relPath.includes("/.obsidian/") ||
-          relPath.startsWith(".obsidian/") ||
-          !relPath.toLowerCase().endsWith(".md")
+          pathSegments.some(
+            (seg) =>
+              seg === ".obsidian" || seg === ".git" || seg === "node_modules",
+          ) ||
+          !normalizedPath.toLowerCase().endsWith(".md")
         ) {
           continue;
         }
@@ -1127,6 +1153,8 @@ export function PincushionDesk({ backHref = "" }: { backHref?: string }) {
     if (consultOnceActive) {
       setAllowPincushion(false);
       setConsultOnceActive(false);
+      setDatePaddingYears(0);
+      setAllTimeOverride(false);
     }
     if (cueDismissedForQuery && cueDismissedForQuery !== nextQuery) {
       setCueDismissedForQuery(null);

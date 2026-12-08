@@ -155,10 +155,11 @@ function looksBinary(buffer) {
   return false;
 }
 
-async function collectIngestFiles(rootDir) {
+async function collectIngestFiles(rootDir, excludeFilePath) {
   const collected = [];
   let skippedLarge = 0;
   let skippedBinary = 0;
+  const resolvedExclude = excludeFilePath ? path.resolve(excludeFilePath) : null;
 
   async function walk(currentDir) {
     const entries = await fs.readdir(currentDir, { withFileTypes: true });
@@ -173,6 +174,7 @@ async function collectIngestFiles(rootDir) {
       }
 
       if (!entry.isFile()) continue;
+      if (resolvedExclude && path.resolve(fullPath) === resolvedExclude) continue;
 
       const relPath = path.relative(rootDir, fullPath).replace(/\\/g, "/");
       if (!detectIngestFormat(relPath)) continue;
@@ -242,9 +244,10 @@ async function main() {
     ? (process.env.CLEF_API_KEY ?? "").trim()
     : "";
 
+  const outPath = path.resolve(opts.out);
   console.log(`Scanning directory: ${rootDir}`);
   const { files, skippedLarge, skippedBinary } =
-    await collectIngestFiles(rootDir);
+    await collectIngestFiles(rootDir, outPath);
 
   console.log(
     `Discovered ${files.length} supported file(s)` +
@@ -282,7 +285,6 @@ async function main() {
     },
   );
 
-  const outPath = path.resolve(opts.out);
   await fs.mkdir(path.dirname(outPath), { recursive: true });
   await fs.writeFile(outPath, `${JSON.stringify(bundle, null, 2)}\n`, "utf8");
 

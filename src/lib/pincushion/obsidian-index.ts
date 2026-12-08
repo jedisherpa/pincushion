@@ -63,7 +63,7 @@ interface ParsedFrontmatter {
 }
 
 function parseFrontmatter(rawMarkdown: string): ParsedFrontmatter {
-  const normalized = rawMarkdown.replace(/\r\n/g, "\n");
+  const normalized = rawMarkdown.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const match = normalized.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
   if (!match) {
     return { dates: [], tags: [], aliases: [], body: normalized.trim() };

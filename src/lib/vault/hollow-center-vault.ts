@@ -695,9 +695,18 @@ export async function unsealVault(
 ): Promise<UnsealResult> {
   const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
 
-  if (participatingKeypairs.length < vault.policy.thresholdK) {
+  const uniqueKeypairs: ChartKeypair[] = [];
+  const seenChartIds = new Set<number>();
+  for (const kp of participatingKeypairs) {
+    if (!seenChartIds.has(kp.public.chartId)) {
+      seenChartIds.add(kp.public.chartId);
+      uniqueKeypairs.push(kp);
+    }
+  }
+
+  if (uniqueKeypairs.length < vault.policy.thresholdK) {
     throw new Error(
-      `Hollow Center (⋀⁴ = ∅) enforced: received ${participatingKeypairs.length} of ${vault.policy.thresholdK} required Charts. No single Chart or minority subset can unseal.`,
+      `Hollow Center (⋀⁴ = ∅) enforced: received ${uniqueKeypairs.length} distinct of ${vault.policy.thresholdK} required Charts. No single Chart or minority subset can unseal.`,
     );
   }
 
@@ -732,7 +741,7 @@ export async function unsealVault(
   let dek: Uint8Array | null = null;
 
   try {
-    for (const kp of participatingKeypairs.slice(0, vault.policy.thresholdK)) {
+    for (const kp of uniqueKeypairs.slice(0, vault.policy.thresholdK)) {
       const slot = vault.charts.find((c) => c.chartId === kp.public.chartId);
       if (!slot) {
         throw new Error(`Chart ${kp.public.chartId} is not part of this vault.`);
