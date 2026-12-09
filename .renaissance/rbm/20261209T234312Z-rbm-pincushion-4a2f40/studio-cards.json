@@ -1,0 +1,154 @@
+{
+  "runId": "20261209T234312Z-rbm-pincushion-4a2f40",
+  "stage": "rbm",
+  "repo": "jedisherpa/pincushion",
+  "title": "Pincushion RBM",
+  "subtitle": "Library green. Desk still reseeds on load.",
+  "generatedAt": "2026-12-09T23:45:00Z",
+  "cards": [
+    {
+      "id": "overview",
+      "section": "overview",
+      "color": "blue",
+      "badge": "Prototype",
+      "title": "Local timeline vault",
+      "summary": "Encrypted pins steer a read-only Markdown index, with 3-of-4 recovery and staged ingest.",
+      "bullets": [
+        "React 19 + Vite desk, four tabs",
+        "Node CLIs for ingest and Hollow Center",
+        "One commit, private package 1.0.0"
+      ],
+      "evidence": [
+        "README.md",
+        "package.json",
+        "src/main.tsx",
+        "src/components/pincushion/pincushion-desk.tsx"
+      ]
+    },
+    {
+      "id": "tests-pass",
+      "section": "findings",
+      "color": "green",
+      "badge": "36/36",
+      "title": "Library checks passed",
+      "summary": "Node 22 ran the full node:test suite and tsc --noEmit with no failures.",
+      "bullets": [
+        "AES-GCM, 3-of-4, RRF, LAN allowlist",
+        "Ingest egress and merge rules",
+        "typecheck exit 0"
+      ],
+      "evidence": [
+        "package.json",
+        "src/lib/pincushion/pincushion.test.ts",
+        "src/lib/vault/hollow-center-adversarial.test.ts"
+      ]
+    },
+    {
+      "id": "invariants",
+      "section": "findings",
+      "color": "violet",
+      "badge": "DEC-GATE-01",
+      "title": "Rules the code encodes",
+      "summary": "Pins stay ciphertext at rest. Vault-only notes and anchor prose stay out of expansion.",
+      "bullets": [
+        "Pincushion toggle defaults off",
+        "Obsidian path is read-only",
+        "LAN fetch or no fetch"
+      ],
+      "evidence": [
+        "src/lib/pincushion/types.ts",
+        "src/lib/pincushion/query-planner.ts",
+        "src/lib/pincushion/local-llm.ts"
+      ]
+    },
+    {
+      "id": "mount-wipe",
+      "section": "findings",
+      "color": "amber",
+      "badge": "Reload",
+      "title": "Mount reseeds sample pins",
+      "summary": "Each desk load clears prism-desk-default-vault and writes the six sample pins again.",
+      "bullets": [
+        "IndexedDB does not survive reload",
+        "Search opens on 10 sample notes",
+        "Lock keeps ciphertext only until remount"
+      ],
+      "evidence": [
+        "src/components/pincushion/pincushion-desk.tsx",
+        "src/lib/pincushion/sample-data.ts",
+        "src/lib/pincushion/pin-storage.ts"
+      ]
+    },
+    {
+      "id": "custody-risk",
+      "section": "risks",
+      "color": "red",
+      "badge": "Unaudited",
+      "title": "Recovery is a live demo",
+      "summary": "Passing vault tests are not a review. The desk keeps chart secrets in memory and downloads only the envelope.",
+      "bullets": [
+        "dropRawKeyAfterSeal is false",
+        "Lock leaves chart keys in state",
+        "Vault CLI takes --passphrase on argv"
+      ],
+      "evidence": [
+        "src/lib/vault/hollow-center-vault.ts",
+        "src/lib/pincushion/pin-crypto.ts",
+        "scripts/hollow-vault-cli.mjs",
+        "README.md"
+      ]
+    },
+    {
+      "id": "missing-rails",
+      "section": "risks",
+      "color": "amber",
+      "badge": "No CI",
+      "title": "Desk and CLIs untested",
+      "summary": "No workflow, license, linter, or deploy file. Vite build and the browser were not run.",
+      "bullets": [
+        "IndexedDbPinStore has no test",
+        "3273-line desk has no test",
+        "Google Fonts on first paint"
+      ],
+      "evidence": [
+        "index.html",
+        "tsconfig.json",
+        ".gitignore"
+      ]
+    },
+    {
+      "id": "next-decisions",
+      "section": "plan",
+      "color": "violet",
+      "badge": "Da Vinci",
+      "title": "Five decisions, then build",
+      "summary": "Briefing closes when a human picks demo vs durable vault, where secrets live, and the claim boundary.",
+      "bullets": [
+        "Stop or keep the mount wipe",
+        "Keep ingest approval gate",
+        "No Obsidian writes"
+      ],
+      "evidence": [
+        ".renaissance/rbm/20261209T234312Z-rbm-pincushion-4a2f40/14-when-done.md",
+        ".renaissance/rbm/20261209T234312Z-rbm-pincushion-4a2f40/08-canon.md"
+      ]
+    },
+    {
+      "id": "handoff",
+      "section": "handoff",
+      "color": "green",
+      "badge": "Ready to brief",
+      "title": "Packet is on the feature branch",
+      "summary": "RBM files only. Humans attest. Do not treat this packet as a crypto sign-off.",
+      "bullets": [
+        "Start with 08-canon.md",
+        "Close on 14-when-done.md",
+        "Base commit c7c1637"
+      ],
+      "evidence": [
+        ".renaissance/rbm/20261209T234312Z-rbm-pincushion-4a2f40/15-handoff.md",
+        ".renaissance/rbm/20261209T234312Z-rbm-pincushion-4a2f40/02-inventory.md"
+      ]
+    }
+  ]
+}
