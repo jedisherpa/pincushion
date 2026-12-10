@@ -1,0 +1,404 @@
+{
+  "bytes_read": 407907,
+  "coverage": "complete_with_declared_exclusions",
+  "entries_seen": 37,
+  "entrypoints": [
+    "README.md",
+    "package.json"
+  ],
+  "errors": [],
+  "files": [
+    {
+      "binary": false,
+      "bytes": 78,
+      "family": null,
+      "language": null,
+      "lines": 8,
+      "path": ".gitignore",
+      "sha256": "ffc7b05eb5f14c31b26ec8f88bd2bcdbc5320866dc2893f0c82c3a7f0c3ba82a"
+    },
+    {
+      "binary": false,
+      "bytes": 4100,
+      "family": "prose",
+      "language": "Markdown",
+      "lines": 66,
+      "path": "README.md",
+      "sha256": "821514dd89566138bebbc909c2a31bd9d117ae2a67309f0aa3f9a3cbf322d921"
+    },
+    {
+      "binary": false,
+      "bytes": 693,
+      "family": "markup",
+      "language": "HTML",
+      "lines": 18,
+      "path": "index.html",
+      "sha256": "446f3577fef32f563bff60a37a7307e395b16dd94d6ec3401f24b648b67c63e1"
+    },
+    {
+      "binary": false,
+      "bytes": 1203,
+      "family": "config",
+      "language": "JSON",
+      "lines": 34,
+      "path": "package.json",
+      "sha256": "9a6a88a30fb4782d5fe679f4b31927ae381edc0083b1829ed3b458a25cf84787"
+    },
+    {
+      "binary": false,
+      "bytes": 9799,
+      "family": "code",
+      "language": "JavaScript",
+      "lines": 264,
+      "path": "scripts/hollow-vault-cli.mjs",
+      "sha256": "d81b9b326674139487d9affb9a0fd35ff87224e7ad64914f17e92ec2138bf085"
+    },
+    {
+      "binary": false,
+      "bytes": 9366,
+      "family": "code",
+      "language": "JavaScript",
+      "lines": 305,
+      "path": "scripts/pincushion-ingest-cli.mjs",
+      "sha256": "643b3bb59671d7411b492f97aaafe19d5e7d114a5d5cb7d5c1d7c4d6eb36fdee"
+    },
+    {
+      "binary": false,
+      "bytes": 137329,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 3273,
+      "path": "src/components/pincushion/pincushion-desk.tsx",
+      "sha256": "e6e36c607de8e36572c0b00358589295d91298d5a42b83dca005ab3075cc9688"
+    },
+    {
+      "binary": false,
+      "bytes": 35034,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 1091,
+      "path": "src/lib/pincushion/ingest-orchestrator.ts",
+      "sha256": "c279f696a995e3c36eb70bdbbe567a4fa91d3f170c5c6d499245305f6b049bbb"
+    },
+    {
+      "binary": false,
+      "bytes": 26542,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 930,
+      "path": "src/lib/pincushion/ingest-scanner.ts",
+      "sha256": "0b7c49101f70ce83225e14ae601ec949e489544085637cad674b7375b4c6b66d"
+    },
+    {
+      "binary": false,
+      "bytes": 3865,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 113,
+      "path": "src/lib/pincushion/ingest-types.ts",
+      "sha256": "8e00714e9bdbba87efc375eca3a9dd64c366436f4ebd9ec2263b61bf1f547431"
+    },
+    {
+      "binary": false,
+      "bytes": 18371,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 494,
+      "path": "src/lib/pincushion/ingest.test.ts",
+      "sha256": "edc046c7c60beff689f6972e9992cd3ddf6281e85e2ca63539d4789c8478747f"
+    },
+    {
+      "binary": false,
+      "bytes": 10219,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 332,
+      "path": "src/lib/pincushion/local-llm.test.ts",
+      "sha256": "bdd4d906a01fc515ee85af423b510136b322cd08a47150e52a8ace4efb19c908"
+    },
+    {
+      "binary": false,
+      "bytes": 12827,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 456,
+      "path": "src/lib/pincushion/local-llm.ts",
+      "sha256": "647e63e7f20dc0d16b9f1f7ecd976f9aea8a3aca1ca0467c33508753a6b1f5d0"
+    },
+    {
+      "binary": false,
+      "bytes": 17557,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 603,
+      "path": "src/lib/pincushion/obsidian-index.ts",
+      "sha256": "17be534285497e1d512183310f0bd2add4bed97d9adab6d81992e5385bea7d2d"
+    },
+    {
+      "binary": false,
+      "bytes": 12114,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 422,
+      "path": "src/lib/pincushion/pin-crypto.ts",
+      "sha256": "e13447884201c27ee3f231342143aa2aadb4d592e82d46987eb5d3d38191feab"
+    },
+    {
+      "binary": false,
+      "bytes": 9201,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 297,
+      "path": "src/lib/pincushion/pin-storage.ts",
+      "sha256": "5548a1009d9caacaf4c299282b7cc3648d6bab7ce0aa182c80817520b142a212"
+    },
+    {
+      "binary": false,
+      "bytes": 11857,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 304,
+      "path": "src/lib/pincushion/pincushion.test.ts",
+      "sha256": "74a7b29d337964efdef5de96e966e2a422f0c0cc6031bc20590102428bedfbcd"
+    },
+    {
+      "binary": false,
+      "bytes": 15647,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 592,
+      "path": "src/lib/pincushion/query-planner.ts",
+      "sha256": "7301d428725a7ddd552550aaeff14660f5c22f1981da675302462cc88195307f"
+    },
+    {
+      "binary": false,
+      "bytes": 9525,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 251,
+      "path": "src/lib/pincushion/sample-data.ts",
+      "sha256": "49aa76c72d3d91014db150cdafc74560cd781b88f7a5a9bb656156ecce17abee"
+    },
+    {
+      "binary": false,
+      "bytes": 6317,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 153,
+      "path": "src/lib/pincushion/types.ts",
+      "sha256": "44ca4a41fb18bb00dc04350f735def82d1b69a8e5867704afe704e42fbe6ab72"
+    },
+    {
+      "binary": false,
+      "bytes": 6354,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 221,
+      "path": "src/lib/vault/gf256-shamir.ts",
+      "sha256": "e50ea764fe9f4e056d808f8d46a976434497ee2652fc74659f6eb71219fc196b"
+    },
+    {
+      "binary": false,
+      "bytes": 10753,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 289,
+      "path": "src/lib/vault/hollow-center-adversarial.test.ts",
+      "sha256": "6a1e95b65fc96610ff0477ca444df2ea10f570717c6b91f6da8ff7ebd353a238"
+    },
+    {
+      "binary": false,
+      "bytes": 3503,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 106,
+      "path": "src/lib/vault/hollow-center-vault.test.ts",
+      "sha256": "0ca71bca5074139a7a8251f1d3b977acf484b4ca209f2d2d3c0eb0cfcf75bc02"
+    },
+    {
+      "binary": false,
+      "bytes": 34168,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 1095,
+      "path": "src/lib/vault/hollow-center-vault.ts",
+      "sha256": "404edb6a32c31032e5e03f015ae87ca11713740642785feede03e821cb66da5c"
+    },
+    {
+      "binary": false,
+      "bytes": 344,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 13,
+      "path": "src/main.tsx",
+      "sha256": "18a029444b9485af0b917dd99e3765d02a1d00842beb5b2cefec5afc4f1c8957"
+    },
+    {
+      "binary": false,
+      "bytes": 342,
+      "family": "markup",
+      "language": "CSS",
+      "lines": 20,
+      "path": "src/styles.css",
+      "sha256": "fd30d6571c7d9f82c8d6fda14a2bba608b24323a610bd755a8db3d3679a1feaa"
+    },
+    {
+      "binary": false,
+      "bytes": 490,
+      "family": "config",
+      "language": "JSON",
+      "lines": 21,
+      "path": "tsconfig.json",
+      "sha256": "3df0e9b9a70cedb45eb4f61c9f96035910f6b44554b733cb45ad96679f89f3ba"
+    },
+    {
+      "binary": false,
+      "bytes": 309,
+      "family": "code",
+      "language": "TypeScript",
+      "lines": 13,
+      "path": "vite.config.ts",
+      "sha256": "619c423bb1161888cc841fbf7c44538ef412b8e5056d204bd4dde1be5f7f1a1c"
+    }
+  ],
+  "fingerprint_scope": "included regular-file bytes, relative names, exclusions, errors, and policy; not a Git commit",
+  "git_ref_verified": false,
+  "languages": [
+    {
+      "expert_eligible": true,
+      "family": "code",
+      "file_count": 20,
+      "lines": 11048,
+      "loc_band": "xl",
+      "name": "TypeScript",
+      "role": "product",
+      "sample_paths": [
+        "src/components/pincushion/pincushion-desk.tsx",
+        "src/lib/pincushion/ingest-orchestrator.ts",
+        "src/lib/pincushion/ingest-scanner.ts",
+        "src/lib/pincushion/ingest-types.ts",
+        "src/lib/pincushion/ingest.test.ts"
+      ]
+    },
+    {
+      "expert_eligible": false,
+      "family": "config",
+      "file_count": 2,
+      "lines": 55,
+      "loc_band": "s",
+      "name": "JSON",
+      "role": "support",
+      "sample_paths": [
+        "package.json",
+        "tsconfig.json"
+      ]
+    },
+    {
+      "expert_eligible": true,
+      "family": "code",
+      "file_count": 2,
+      "lines": 569,
+      "loc_band": "m",
+      "name": "JavaScript",
+      "role": "product",
+      "sample_paths": [
+        "scripts/hollow-vault-cli.mjs",
+        "scripts/pincushion-ingest-cli.mjs"
+      ]
+    },
+    {
+      "expert_eligible": false,
+      "family": "markup",
+      "file_count": 1,
+      "lines": 20,
+      "loc_band": "xs",
+      "name": "CSS",
+      "role": "support",
+      "sample_paths": [
+        "src/styles.css"
+      ]
+    },
+    {
+      "expert_eligible": false,
+      "family": "markup",
+      "file_count": 1,
+      "lines": 18,
+      "loc_band": "xs",
+      "name": "HTML",
+      "role": "support",
+      "sample_paths": [
+        "index.html"
+      ]
+    },
+    {
+      "expert_eligible": false,
+      "family": "prose",
+      "file_count": 1,
+      "lines": 66,
+      "loc_band": "s",
+      "name": "Markdown",
+      "role": "support",
+      "sample_paths": [
+        "README.md"
+      ]
+    }
+  ],
+  "omitted": [
+    {
+      "path": ".git",
+      "reason": "metadata_vendor_or_generated_directory"
+    },
+    {
+      "path": "package-lock.json",
+      "reason": "generated_or_lockfile"
+    }
+  ],
+  "policy": {
+    "classification": "filename/extension/shebang heuristic; expert eligibility requires domain review",
+    "credential_name_filter_is_secret_scanner": false,
+    "excluded_directories": [
+      ".aws",
+      ".azure",
+      ".cache",
+      ".git",
+      ".gnupg",
+      ".gradle",
+      ".idea",
+      ".kube",
+      ".next",
+      ".nuxt",
+      ".pnpm-store",
+      ".secrets",
+      ".ssh",
+      ".tox",
+      ".turbo",
+      ".venv",
+      ".vscode",
+      ".yarn",
+      "Carthage",
+      "Pods",
+      "__pycache__",
+      "bower_components",
+      "build",
+      "coverage",
+      "dist",
+      "generated",
+      "node_modules",
+      "out",
+      "secrets",
+      "target",
+      "third_party",
+      "vendor",
+      "venv"
+    ],
+    "gitignore_evaluated": false,
+    "links_followed": false,
+    "max_entries": 50000,
+    "max_file_bytes": 4194304,
+    "max_total_bytes": 134217728
+  },
+  "schema_version": "1.1.0",
+  "scope": ".",
+  "snapshot_fingerprint_sha256": "7c7c6c10099e3d662fe0ebfbb45ff5d073531ba67cb3a54f3f3981f5d2298157",
+  "source_kind": "bounded-local-snapshot"
+}
