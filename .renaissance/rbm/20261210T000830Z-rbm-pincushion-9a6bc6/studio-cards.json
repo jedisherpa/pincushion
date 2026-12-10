@@ -1,0 +1,199 @@
+{
+  "runId": "20261210T000830Z-rbm-pincushion-9a6bc6",
+  "stage": "rbm",
+  "repo": "jedisherpa/pincushion",
+  "skillVersion": "1.1.0",
+  "title": "A locked notebook that still resets",
+  "subtitle": "The library can seal pins, search Markdown, and split a key four ways; the desk wipes that store on every open.",
+  "aimQuote": "A person keeps private timeline notes encrypted on their own computer, can let the non-secret parts of those notes widen a read-only search of a Markdown folder, and can rebuild the encryption key only when three of four local recovery charts agree.",
+  "recommendation": "Attest or edit the purpose sentence, then decide that the next product change stops clearVault-on-mount and moves chart secrets into the passphrase keyfiles the vault CLI already writes. Leave this pull request draft.",
+  "strongestObjection": "The desk deletes IndexedDB and reseeds sample pins on startup, and the 3-of-4 demo keeps all four secret keypairs in React state, so recovery is not custody yet.",
+  "generatedAt": "2026-12-10T00:14:48Z",
+  "cards": [
+    {
+      "id": "rbm-card-1",
+      "section": "overview",
+      "color": "green",
+      "badge": "AIM",
+      "title": "Private notes that can point at a folder",
+      "summary": "The README and the type contract describe one job: encrypted personal timeline pins on the person's machine, optional help for a read-only Markdown search, and a 3-of-4 way to rebuild the key.",
+      "bullets": [
+        "README lines 3–7 name Tier 1 pins, a read-only Obsidian folder, Hollow Center, and staged ingest.",
+        "types.ts bars vault-only pins and anchorNote from query expansion."
+      ],
+      "evidence": [
+        "README.md",
+        "src/lib/pincushion/types.ts",
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/12-aim.md"
+      ]
+    },
+    {
+      "id": "rbm-card-2",
+      "section": "findings",
+      "color": "green",
+      "badge": "IN THE TREE",
+      "title": "The four library layers are real source",
+      "summary": "Pin encryption, IndexedDB ciphertext storage, three-lane search, a LAN URL allowlist, staged ingest, and Shamir 3-of-4 sealing are implemented as TypeScript, not only named in the README.",
+      "bullets": [
+        "Inventory counted 20 TypeScript files and 11,048 lines, unchanged by this pass.",
+        "obsidian-index.ts uses RRF k = 60 and a scoped lane weight of 1.3.",
+        "The vault CLI can keygen, seal, unseal, refresh, and verify."
+      ],
+      "evidence": [
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/02-inventory.md",
+        "src/lib/pincushion/pin-crypto.ts",
+        "src/lib/pincushion/obsidian-index.ts",
+        "scripts/hollow-vault-cli.mjs"
+      ]
+    },
+    {
+      "id": "rbm-card-3",
+      "section": "findings",
+      "color": "red",
+      "badge": "RESET",
+      "title": "Opening the desk throws the vault away",
+      "summary": "startFreshUnlockedSession clears prism-desk-default-vault and encrypts the six sample pins. A mount effect calls that on every load, so IndexedDB is not a durable archive in the UI.",
+      "bullets": [
+        "Notes also start as the 10-note sample vault until a folder is chosen.",
+        "The storage class itself can keep ciphertext; the desk does not restore it."
+      ],
+      "evidence": [
+        "src/components/pincushion/pincushion-desk.tsx",
+        "src/lib/pincushion/pin-storage.ts",
+        "src/lib/pincushion/sample-data.ts"
+      ]
+    },
+    {
+      "id": "rbm-card-4",
+      "section": "risks",
+      "color": "red",
+      "badge": "KEYS",
+      "title": "Four secrets sit on the same screen",
+      "summary": "Seal generates four chart keypairs into React state and leaves the raw master key in place. The download button saves the recovery envelope only. The authors call the construction un-audited.",
+      "bullets": [
+        "Live recovery uses three of those in-memory keys and skips the third chart.",
+        "Passphrase keyfiles and epoch refresh exist in the vault module and CLI, and the desk does not call them."
+      ],
+      "evidence": [
+        "src/components/pincushion/pincushion-desk.tsx",
+        "src/lib/vault/hollow-center-vault.ts",
+        "README.md"
+      ]
+    },
+    {
+      "id": "rbm-card-5",
+      "section": "risks",
+      "color": "red",
+      "badge": "EDGES",
+      "title": "No license, no CI, and a public font link",
+      "summary": "The repository license is null and the tree has no LICENSE or GitHub workflow. The HTML shell still requests IBM Plex from Google, which the LAN allowlist does not cover.",
+      "bullets": [
+        "The dev script listens on 0.0.0.0 port 5175.",
+        "Those are source facts. This pass did not load the page."
+      ],
+      "evidence": [
+        "index.html",
+        "package.json",
+        ".gitignore"
+      ]
+    },
+    {
+      "id": "rbm-card-6",
+      "section": "choices",
+      "color": "amber",
+      "badge": "ATTEST",
+      "title": "A person still has to sign the aim",
+      "summary": "The purpose sentence is an agent draft. Humans attest. This run does not ratify the aim, the security boundary, or a merge.",
+      "bullets": [
+        "Choose demo-reset or a desk that restores the saved vault.",
+        "Choose whether chart secrets stay in the tab or move to passphrase files.",
+        "Choose a license and whether to commission cryptographic review."
+      ],
+      "evidence": [
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/12-aim.md",
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/15-handoff.md"
+      ]
+    },
+    {
+      "id": "rbm-card-7",
+      "section": "choices",
+      "color": "amber",
+      "badge": "NOT THIS RUN",
+      "title": "An older draft is not these test results",
+      "summary": "GitHub draft pull request #1, from run 20261209T234312Z-rbm-pincushion-4a2f40, says npm test passed 36 of 36. This checkout is still the root commit, and this pass did not install or run tests.",
+      "bullets": [
+        "This tree does declare 36 test() or it() cases, which matches the README count.",
+        "Execution here is NOT_TESTED."
+      ],
+      "evidence": [
+        "package.json",
+        "src/lib/pincushion/pincushion.test.ts",
+        "README.md"
+      ]
+    },
+    {
+      "id": "rbm-card-8",
+      "section": "plan",
+      "color": "blue",
+      "badge": "NEXT",
+      "title": "Restore the store; move the keys",
+      "summary": "The smallest product move, after the aim is attested, is to stop wiping the vault on mount and to stop holding all four chart secrets in the page. The CLI already knows how to write passphrase keyfiles.",
+      "bullets": [
+        "Keep sample data behind the reset control that already exists for notes.",
+        "Do not treat this research pull request as that change."
+      ],
+      "evidence": [
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/14-when-done.md",
+        "scripts/hollow-vault-cli.mjs"
+      ]
+    },
+    {
+      "id": "rbm-card-9",
+      "section": "plan",
+      "color": "blue",
+      "badge": "WHEN DONE",
+      "title": "Same desk, without the reset",
+      "summary": "Finished, as a proposal, means this desk restores locked notes, search still starts off, ingest still waits for approval, the note folder stays read-only, and the prototype warning stays until a human review.",
+      "bullets": [
+        "A child can say: it should remember my locked notes, and the spare keys should not all sit on the same screen."
+      ],
+      "evidence": [
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/14-when-done.md",
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/08b-story.md"
+      ]
+    },
+    {
+      "id": "rbm-card-10",
+      "section": "risks",
+      "color": "violet",
+      "badge": "GATES",
+      "title": "Sanctum passed; tests and full council did not run",
+      "summary": "Inventory exited 0 with coverage complete_with_declared_exclusions. One seat wrote the canon. Full-mode letters and language experts are NOT_RUN. No browser and no npm test.",
+      "bullets": [
+        "Bound commit c7c16379cab204417c04b0a59f4782f8c25dd87f was clean before these pages.",
+        "The inventory fingerprint is not that Git SHA."
+      ],
+      "evidence": [
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/02-inventory.md",
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/01-source.md",
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/gates/G2.md"
+      ]
+    },
+    {
+      "id": "rbm-card-11",
+      "section": "handoff",
+      "color": "violet",
+      "badge": "STOP",
+      "title": "Draft review only",
+      "summary": "Research documents sit on the feature branch for a human to read. This agent does not merge, deploy, or edit application source.",
+      "bullets": [
+        "Smallest human action: read the story, then attest or edit the purpose sentence.",
+        "Agents do not ratify."
+      ],
+      "evidence": [
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/15-handoff.md",
+        ".renaissance/rbm/20261210T000830Z-rbm-pincushion-9a6bc6/09-run-report.md"
+      ]
+    }
+  ]
+}
